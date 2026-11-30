@@ -1,4 +1,4 @@
-_Created: 06-06-2026 · Last updated: 05-09-2026_
+_Created: 06-06-2026 · Last updated: 30-11-2026_
 
 # DCS in conllu format
 
@@ -41,6 +41,11 @@ Each line that begins with a number contains ten entries. The following list exp
 This directory contains lexicographic information (dictionary.csv), details about word senses (subfield WordSem in field 10 of a conllu line; file word-senses.csv) and a brief explanation of the POS tags (pos.csv).
 
 Additionally, the file 'sembank-relations.csv' contains the operators needed to reconstruct the WordNet underlying the lexical semantic annotation in the DCS. Symbols used are: "~" for subclasses, "i" for instances, "p" for parts, and "m" for members of a class. An overview of the attestations of lexical senses is provided in 'sembank-attestations.csv'.
+
+## Derived statistics & reuse index
+
+* [`tools/corpus_stats.py`](tools/corpus_stats.py) (H6059) — frequency/morphology/sandhi statistics of the full corpus → `stats/*.tsv`, `stats/summary.md`.
+* [`tools/text_reuse.py`](tools/text_reuse.py) (H6258) — text-reuse index over the sandhi-normalized layer: parallel passages (doc_a, doc_b, span, score) with quote/template classification, top-100 formulas and a canary-gated report → `stats/text_reuse_index.tsv`, `stats/text_reuse_formulas_top100.tsv`, `stats/text_reuse_report.md`. Run `python3 tools/text_reuse.py --full`.
 
 ## Citation
 
