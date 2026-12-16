@@ -138,8 +138,18 @@ def main() -> int:
     args = ap.parse_args()
 
     n = args.n
-    texts = set(t.strip() for t in args.texts.split(",")) if args.texts else None
     files_dir = Path(args.files_dir)
+    texts = None
+    if args.texts is not None:
+        texts = {name.strip() for name in args.texts.split(",") if name.strip()}
+        if not texts:
+            ap.error("--texts must name at least one text directory")
+        if not files_dir.is_dir():
+            ap.error(f"--files-dir is not a directory: {files_dir}")
+        unknown = texts - {path.name for path in files_dir.iterdir() if path.is_dir()}
+        if unknown:
+            ap.error(f"unknown --texts selectors: {', '.join(sorted(unknown))}")
+
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     t_start = time.time()
