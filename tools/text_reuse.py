@@ -81,8 +81,9 @@ def iter_chapters(files_dir: Path, texts: set[str] | None = None):
     for text_dir in sorted(p for p in files_dir.iterdir() if p.is_dir()):
         if texts and text_dir.name not in texts:
             continue
+        text_id = text_dir.relative_to(files_dir).as_posix()
         for conllu in sorted(text_dir.glob("*.conllu")):
-            yield conllu.stem, chapter_tokens(conllu)
+            yield text_id, conllu.stem, chapter_tokens(conllu)
 
 
 def shingle_hashes(toks: list[str], n: int) -> array:
@@ -158,7 +159,7 @@ def main() -> int:
     docs: list[list] = []  # [stem, n_tokens, shingle_array]
     df: Counter = Counter()
     n_files = n_words = words_indexed = 0
-    for stem, toks in iter_chapters(files_dir, texts):
+    for _text_id, stem, toks in iter_chapters(files_dir, texts):
         arr = shingle_hashes(toks, n)
         for h in set(arr):
             df[h] += 1
@@ -194,15 +195,15 @@ def main() -> int:
     top100_set = {h for h, _ in top100}
     tf: Counter = Counter()
     f_texts: dict[int, str] = {}
-    f_docs: dict[int, set] = defaultdict(set)
+    f_work_ids: dict[int, set[str]] = defaultdict(set)
     stems_needed = {docs[i][0] for pr in selected for i in pr}
     tokens_cache: dict[str, list[str]] = {}
-    for stem, toks in iter_chapters(files_dir, texts):
+    for text_id, stem, toks in iter_chapters(files_dir, texts):
         arr = shingle_hashes(toks, n)
         for i, h in enumerate(arr):
             if h in top100_set:
                 tf[h] += 1
-                f_docs[h].add(stem)
+                f_work_ids[h].add(text_id)
                 if h not in f_texts:
                     f_texts[h] = " ".join(toks[i : i + n])
         if stem in stems_needed:
@@ -265,7 +266,7 @@ def main() -> int:
     with fm_path.open("w", encoding="utf-8", newline="\n") as fh:
         fh.write("rank\tformula\ttf\tdf_docs\tn_texts\n")
         for rank, (h, d) in enumerate(top100, 1):
-            fh.write(f"{rank}\t{f_texts.get(h, '?')}\t{tf.get(h, 0)}\t{d}\t{len(f_docs[h])}\n")
+            fh.write(f"{rank}\t{f_texts.get(h, '?')}\t{tf.get(h, 0)}\t{d}\t{len(f_work_ids[h])}\n")
 
     # ---- canaries ---------------------------------------------------------
     stem_index = {s: i for i, (s, _l, _a) in enumerate(docs)}
@@ -356,11 +357,11 @@ def main() -> int:
     L.append("## Top-100 formulas\n")
     L.append("Full table: [`stats/text_reuse_formulas_top100.tsv`]"
              "(https://github.com/gasyoun/dcs-conllu/blob/main/stats/text_reuse_formulas_top100.tsv) "
-             "(tf = occurrences, df_docs = chapters containing it).\n")
+             "(tf = occurrences, df_docs = chapters, n_texts = distinct text directories).\n")
     L.append("| rank | formula | tf | df_docs | n_texts |")
     L.append("|---|---|---|---|---|")
     for rank, (h, d) in enumerate(top100[:20], 1):
-        L.append(f"| {rank} | {f_texts.get(h, '?')} | {tf.get(h, 0)} | {d} | {len(f_docs[h])} |")
+        L.append(f"| {rank} | {f_texts.get(h, '?')} | {tf.get(h, 0)} | {d} | {len(f_work_ids[h])} |")
     L.append("")
     L.append("## Artifacts\n")
     L.append("- Index: [`stats/text_reuse_index.tsv`]"
