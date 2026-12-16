@@ -63,8 +63,9 @@ def main() -> int:
     args = ap.parse_args()
 
     files_dir = Path(args.files_dir)
+    if not files_dir.is_dir():
+        ap.error(f"--files-dir is not a directory: {files_dir}")
     out_dir = Path(args.out)
-    out_dir.mkdir(parents=True, exist_ok=True)
 
     t0 = time.time()
 
@@ -94,6 +95,8 @@ def main() -> int:
         text_name = text_dir.name
         tstat = texts[text_name]
         for conllu in sorted(text_dir.glob("*.conllu")):
+            if not conllu.is_file():
+                continue
             n_files += 1
             tstat["chapters"] += 1
             # active multiword-token group: {"end": <range end id>, "words": [(form, unsandhied), ...]}
@@ -165,9 +168,15 @@ def main() -> int:
                         n_single_tokens += 1
                         tstat["tokens"] += 1
 
+    if n_files == 0:
+        ap.error(f"no .conllu chapters found under {files_dir}; expected <files-dir>/<text>/*.conllu")
+    if n_word_rows == 0:
+        ap.error(f"no CoNLL-U word rows found in chapters under {files_dir}")
+
     elapsed = time.time() - t0
 
     # ---- write outputs
+    out_dir.mkdir(parents=True, exist_ok=True)
     def w(path: Path, rows, header: str) -> None:
         with path.open("w", encoding="utf-8", newline="\n") as fh:
             fh.write(header + "\n")
