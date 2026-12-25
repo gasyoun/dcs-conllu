@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "generated_utc": "2026-12-25T13:41Z",
+  "verdict": "tests",
+  "tests": {
+    "tests/test_corpus_stats_inputs.py": "unreviewed",
+    "tests/test_text_reuse_selection.py": "unreviewed",
+    "tools/test_manifest_gate.py": "unreviewed"
+  }
+}
